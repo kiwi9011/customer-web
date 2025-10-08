@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日誌編輯器</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; }
+        .editor-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        #entryContainer { border: 1px solid #ccc; padding: 15px; border-radius: 5px; background-color: #f9f9f9; }
+        .entry-item { display: flex; align-items: center; margin-bottom: 10px; }
+        .entry-item input { flex-grow: 1; padding: 10px; border: 1px solid #ddd; border-radius: 3px; margin-right: 10px; }
+        .entry-item button { width: 30px; height: 30px; line-height: 30px; border: none; border-radius: 3px; font-weight: bold; cursor: pointer; color: white; font-size: 18px; }
+        .add-btn { background-color: #28a745; }
+        .remove-btn { background-color: #dc3545; }
+        #titleInput { font-size: 1.5em; font-weight: bold; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="editor-header">
+        <h1>日誌編輯器</h1>
+        <button id="logoutBtn" onclick="logout()">登出</button>
+    </div>
+
+    <input type="text" id="titleInput" placeholder="請輸入日誌標題" value="新日誌 - 2025/10/08">
+    
+    <div id="entryContainer">
+        </div>
+    
+    <button id="saveBtn" style="padding: 10px 20px; margin-top: 20px; background-color: #007bff; color: white; border: none; border-radius: 4px;">儲存日誌</button>
+
+    <script>
+        // 1. 初始化容器
+        const entryContainer = document.getElementById('entryContainer');
+
+        // 2. 函式: 建立一個新的輸入框單元
+        function createEntryItem(initialContent = "請輸入文字") {
+            const item = document.createElement('div');
+            item.className = 'entry-item';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.placeholder = initialContent;
+            input.value = initialContent === "請輸入文字" ? "" : initialContent;
+
+            // 新增按鈕 (只在第一個輸入框顯示，用於新增)
+            const addButton = document.createElement('button');
+            addButton.className = 'add-btn';
+            addButton.textContent = '+';
+            addButton.onclick = addEntry;
+
+            // 刪除按鈕
+            const removeButton = document.createElement('button');
+            removeButton.className = 'remove-btn';
+            removeButton.textContent = '-';
+            removeButton.onclick = function() {
+                removeEntry(item);
+            };
+
+            item.appendChild(input);
+            item.appendChild(addButton);
+            item.appendChild(removeButton);
+            entryContainer.appendChild(item);
+
+            // 調整按鈕可見性：確保只有最後一個單元有 '+'
+            updateButtons();
+        }
+
+        // 3. 函式: 新增輸入框
+        function addEntry() {
+            createEntryItem();
+        }
+
+        // 4. 函式: 刪除輸入框
+        function removeEntry(item) {
+            // 至少保留一個輸入框
+            if (entryContainer.children.length > 1) {
+                entryContainer.removeChild(item);
+                updateButtons(); // 刪除後更新按鈕
+            } else {
+                alert("至少需要保留一個日誌內容欄位。");
+            }
+        }
+
+        // 5. 函式: 更新按鈕 (只有最後一個單元應該有 '+')
+        function updateButtons() {
+            const items = entryContainer.children;
+            for (let i = 0; i < items.length; i++) {
+                const addButton = items[i].querySelector('.add-btn');
+                // 只有最後一個單元保留 + 按鈕
+                addButton.style.display = (i === items.length - 1) ? 'block' : 'none';
+
+                // 只有當數量大於 1 時才顯示 - 按鈕
+                const removeButton = items[i].querySelector('.remove-btn');
+                removeButton.style.display = (items.length > 1) ? 'block' : 'none';
+            }
+        }
+        
+        // 6. 初始載入：建立一個初始輸入框
+        createEntryItem("這是你今天的第一條日誌...");
+    </script>
+</body>
+</html>

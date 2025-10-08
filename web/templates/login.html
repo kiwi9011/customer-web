@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日誌應用程式 - 登入/註冊</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { background-color: #fff; padding: 25px; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); width: 350px; }
+        h2 { text-align: center; color: #333; margin-bottom: 20px; }
+        input[type="text"], input[type="password"] { width: calc(100% - 20px); padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; border: none; border-radius: 4px; color: white; cursor: pointer; font-size: 16px; margin-top: 5px; }
+        #loginBtn { background-color: #007bff; }
+        #registerBtn { background-color: #28a745; }
+        #message { text-align: center; margin-top: 15px; color: red; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>日誌應用程式</h2>
+        
+        <form id="authForm">
+            <input type="text" id="username" placeholder="請輸入用戶名" required>
+            <input type="password" id="password" placeholder="請輸入密碼" required>
+            <button type="submit" id="loginBtn">登入</button>
+            <button type="button" id="registerBtn">註冊</button>
+        </form>
+
+        <p id="message"></p>
+    </div>
+
+    <script>
+        // 我們將在 app.js 中實現真正的 JS 邏輯
+    </script>
+</body>
+</html>
