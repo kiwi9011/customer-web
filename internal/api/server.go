@@ -8,6 +8,7 @@ import (
 	"go-journal-app/internal/auth" // 新增: 導入認證套件
 	"log"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -37,8 +38,8 @@ func (s *Server) setupRoutes() {
 	s.router.Handle("/static/*", http.StripPrefix("/static/", fileServer))
 
 	// 2. 頁面路由：處理 HTML 頁面
-	s.router.Get("/", s.handlePageLogin)        // 根路徑導向登入頁
-	s.router.Get("/editor", s.handlePageEditor) // 編輯器頁面
+	s.router.Get("/", s.handlePageLogin)                               // 根路徑導向登入頁
+	s.router.With(s.AuthMiddleware).Get("/editor", s.handlePageEditor) // 應用中間件
 
 	// 3. 認證 API 路由 (JSON 互動)
 	s.router.Post("/register", s.handleRegister)
@@ -197,4 +198,34 @@ func (s *Server) writeJSON(w http.ResponseWriter, status int, v any) {
 // writeError 寫入 JSON 格式的錯誤回應
 func (s *Server) writeError(w http.ResponseWriter, status int, msg string) {
 	s.writeJSON(w, status, map[string]string{"error": msg})
+}
+
+// AuthMiddleware 檢查用戶是否已登入 (是否有有效的 session_id cookie)
+func (s *Server) AuthMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// 1. 嘗試從請求中獲取 session_id Cookie
+		cookie, err := r.Cookie("session_id")
+
+		if err != nil {
+			// 如果找不到 Cookie，表示未登入
+			// 導向回登入頁面
+			http.Redirect(w, r, "/", http.StatusFound)
+			return
+		}
+
+		// 2. 檢查 Cookie 的值 (這裡我們假設 Cookie 的值就是 User ID)
+		userID, err := strconv.Atoi(cookie.Value)
+		if err != nil || userID <= 0 {
+			// Cookie 值無效 (例如不是數字或 ID 無效)
+			// 導向回登入頁面
+			http.Redirect(w, r, "/", http.StatusFound)
+			return
+		}
+
+		// 3. (可選優化): 實際應用中，這裡會查資料庫確認 session 是否有效且未過期
+		// 為了簡化，我們暫時假設 ID 存在就有效。
+
+		// 4. 驗證成功：繼續執行鏈中的下一個 Handler (即 handlePageEditor)
+		next.ServeHTTP(w, r)
+	})
 }

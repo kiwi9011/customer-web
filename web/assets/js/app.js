@@ -17,29 +17,101 @@ function showMessage(msg, isSuccess = false) {
 }
 
 // 輔助函式：發送 API 請求
-async function sendRequest(endpoint, method, data) {
+async function sendRequest(url, method, data = null) {
+    const options = {
+        method: method,
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    };
+
+    if (data) {
+        options.body = JSON.stringify(data);
+    }
+
     try {
-        const response = await fetch(`${API_URL}${endpoint}`, {
-            method: method,
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(data)
-        });
-
-        const responseData = await response.json(); // 無論成功失敗都嘗試解析 JSON
-
-        if (!response.ok) {
-            throw new Error(responseData.error || `HTTP 錯誤：${response.status}`);
+        const response = await fetch(url, options);
+        if (response.ok) {
+            return await response.json();
+        } else {
+            // 處理非 2xx 的 HTTP 狀態碼
+            const error = await response.json();
+            alert(`操作失敗: ${error.message || response.statusText}`);
+            return null;
         }
-
-        return responseData; // 返回 JSON 資料
     } catch (error) {
-        showMessage(`錯誤: ${error.message}`, false); // 顯示錯誤訊息
+        // 處理網路錯誤（例如連線中斷）
+        console.error('網路請求錯誤:', error);
+        alert('網路連線或伺服器錯誤！');
         return null;
     }
 }
+// 輔助函式：收集日誌內容
+function collectEntryData() {
+    // 【修正點 1】: 抓取 ID 為 'titleInput' 的元素值 (與 editor.html 匹配)
+    const entryTitle = document.getElementById('titleInput').value; 
+    
+    // 【修正點 2】: 抓取所有類別為 'entry-item' 的日誌容器 (與 editor.html 匹配)
+    const contentContainers = document.querySelectorAll('.entry-item');
+    
+    const entries = [];
+    contentContainers.forEach(container => {
+        // 抓取每個 item 裡面的 input 標籤
+        const input = container.querySelector('input');
+        if (input && input.value.trim() !== '') {
+            entries.push(input.value.trim());
+        }
+    });
 
+    // 驗證邏輯
+    if (entryTitle.trim() === '' || entries.length === 0) {
+        alert('請輸入日誌標題和至少一個日誌條目！'); 
+        return null;
+    }
+
+    // 將日誌條目陣列轉換為 JSON 字符串，以儲存在單一個 Entry.Content 欄位
+    // 後端 Go 程式碼將解析這個 JSON 字符串
+    return {
+        title: entryTitle.trim(),
+        content: JSON.stringify(entries) 
+    };
+}
+// 函式：處理儲存日誌 (由 editor.html 的按鈕呼叫)
+async function saveEntry() {
+    const entryData = collectEntryData();
+
+    if (!entryData) {
+        // 如果數據為空（例如標題或內容沒填），則 collectEntryData 會返回 null 並跳出 alert
+        return;
+    }
+
+    const saveBtn = document.getElementById('saveBtn');
+    saveBtn.disabled = true;
+    saveBtn.textContent = '儲存中...';
+
+    // 發送 POST 請求到後端 /entries 路由
+    const result = await sendRequest('/entries', 'POST', entryData);
+
+    saveBtn.disabled = false;
+    saveBtn.textContent = '儲存日誌';
+
+    if (result) {
+        // 成功後提示
+        alert('日誌儲存成功！Entry ID: ' + result.entry_id);
+    } 
+    // 失敗會由 sendRequest 內的 alert 處理
+}
+
+
+// 登入頁的初始化函式 (保持不變)
+document.addEventListener('DOMContentLoaded', () => {
+    // 這裡通常是 login.html 的邏輯，如果當前頁面是 login.html 才執行
+
+    const authForm = document.getElementById('authForm');
+    if (authForm) {
+        // ... (login/register 邏輯) ...
+    }
+});
 // 函式：前端驗證
 function validateInput(username, password) {
     if (!username || !password) {
@@ -57,15 +129,13 @@ function validateInput(username, password) {
     // 可以添加更多複雜的密碼規則 (大小寫、數字、特殊字元)
     return true;
 }
+// 登出函式 (由 editor.html 的按鈕呼叫)
 function logout() {
-    // 呼叫後端 /logout API
-    sendRequest('/logout', 'POST', {})
-        .then(result => {
-            if (result) {
-                // 登出成功，導向回登入頁面
-                window.location.href = '/'; 
-            }
-        });
+    sendRequest('/logout', 'POST').then(result => {
+        if (result) {
+            window.location.href = '/';
+        }
+    });
 }
 // 函式：處理表單提交（登入/註冊的通用邏輯）
 async function handleAuth(isRegister) {
