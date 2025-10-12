@@ -3,7 +3,8 @@
 package api
 
 import (
-	"encoding/json"                // 新增: 處理 JSON
+	"encoding/json" // 新增: 處理 JSON
+	"fmt"
 	"go-journal-app/internal/auth" // 新增: 導入認證套件
 	"log"
 	"net/http"
@@ -42,6 +43,7 @@ func (s *Server) setupRoutes() {
 	// 3. 認證 API 路由 (JSON 互動)
 	s.router.Post("/register", s.handleRegister)
 	s.router.Post("/login", s.handleLogin)
+	s.router.Post("/logout", s.handleLogout)
 
 	// 待辦：日誌條目 API 路由
 }
@@ -61,23 +63,27 @@ type UserRequest struct {
 func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	var req UserRequest
 
-	// 1. 解析 JSON 請求體
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		s.writeError(w, http.StatusBadRequest, "無效的請求格式")
 		return
 	}
 
-	// 2. 執行業務邏輯：調用 Auth 模組註冊用戶
-	// 註冊時需要確保 auth 套件已被 import。
-	// 記得在頂部 import "go-journal-app/internal/auth"
+	// 後端基本驗證 (即使前端做了，後端也必須再次驗證)
+	if len(req.Username) < 3 || len(req.Username) > 20 {
+		s.writeError(w, http.StatusBadRequest, "用戶名長度必須在 3 到 20 個字元之間。")
+		return
+	}
+	if len(req.Password) < 6 {
+		s.writeError(w, http.StatusBadRequest, "密碼長度至少需要 6 個字元。")
+		return
+	}
+
 	user, err := auth.RegisterUser(req.Username, req.Password)
 	if err != nil {
-		// 假設這是用戶名已存在的錯誤
 		s.writeError(w, http.StatusConflict, err.Error())
 		return
 	}
 
-	// 3. 回傳成功訊息
 	s.writeJSON(w, http.StatusCreated, map[string]any{
 		"message": "用戶註冊成功",
 		"user_id": user.ID,
@@ -86,12 +92,62 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 
 // handleLogin 處理用戶登入請求
 func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
-	// 待辦：從請求中解析用戶名和密碼
-	// 待辦：調用 auth.Authenticate
-	// 待辦：設置 Session 或 JWT (在我們專案中，待辦：設定 Cookie)
-	// 待辦：返回 JSON 回應
-	w.WriteHeader(http.StatusNotImplemented)
-	w.Write([]byte("登入功能待實作"))
+	var req UserRequest
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		s.writeError(w, http.StatusBadRequest, "無效的請求格式")
+		return
+	}
+
+	// 後端基本驗證
+	if len(req.Username) < 3 || len(req.Username) > 20 {
+		s.writeError(w, http.StatusBadRequest, "用戶名長度必須在 3 到 20 個字元之間。")
+		return
+	}
+	if len(req.Password) < 6 {
+		s.writeError(w, http.StatusBadRequest, "密碼長度至少需要 6 個字元。")
+		return
+	}
+
+	user, err := auth.Authenticate(req.Username, req.Password)
+	if err != nil {
+		s.writeError(w, http.StatusUnauthorized, "用戶名或密碼不正確")
+		return
+	}
+
+	cookie := http.Cookie{
+		Name:     "session_id",
+		Value:    fmt.Sprintf("%d", user.ID),
+		Path:     "/",
+		Expires:  time.Now().Add(24 * time.Hour),
+		HttpOnly: true,
+		Secure:   false,
+		SameSite: http.SameSiteLaxMode,
+	}
+
+	http.SetCookie(w, &cookie)
+
+	s.writeJSON(w, http.StatusOK, map[string]any{
+		"message":  "登入成功",
+		"user_id":  user.ID,
+		"username": user.Username,
+	})
+}
+func (s *Server) handleLogout(w http.ResponseWriter, r *http.Request) {
+	// 透過設置一個過期時間在過去的 Cookie 來強制瀏覽器刪除它
+	expiredCookie := http.Cookie{
+		Name:     "session_id",
+		Value:    "",
+		Path:     "/",
+		Expires:  time.Unix(0, 0), // 設置為 1970/1/1
+		HttpOnly: true,
+	}
+
+	http.SetCookie(w, &expiredCookie)
+
+	s.writeJSON(w, http.StatusOK, map[string]string{
+		"message": "登出成功",
+	})
 }
 
 // handlePageLogin 處理登入頁面的請求

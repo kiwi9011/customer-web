@@ -1,0 +1,127 @@
+/* 檔案: web/assets/css/style.css */
+
+/* 通用重設與字體 */
+body {
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    background-color: #e0f2f7; /* 淺藍色背景 */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    color: #333;
+    line-height: 1.6;
+}
+
+/* 容器樣式 */
+.container {
+    background-color: #ffffff;
+    padding: 40px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); /* 更明顯的陰影 */
+    width: 100%;
+    max-width: 400px; /* 最大寬度 */
+    box-sizing: border-box;
+    animation: fadeIn 0.8s ease-out; /* 淡入動畫 */
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 標題樣式 */
+h2 {
+    text-align: center;
+    color: #007bff; /* 藍色標題 */
+    margin-bottom: 30px;
+    font-size: 2em;
+    font-weight: 600;
+}
+
+/* 輸入框樣式 */
+input[type="text"],
+input[type="password"] {
+    width: calc(100% - 22px); /* 考慮 padding 和 border */
+    padding: 12px;
+    margin-bottom: 18px;
+    border: 1px solid #cceeff; /* 淺藍色邊框 */
+    border-radius: 8px; /* 更圓潤的邊角 */
+    box-sizing: border-box;
+    font-size: 1em;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus {
+    border-color: #007bff; /* 聚焦時邊框變藍 */
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.2); /* 聚焦時藍色陰影 */
+    outline: none;
+}
+
+/* 按鈕樣式 */
+button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px; /* 更圓潤的邊角 */
+    color: white;
+    font-size: 1.1em;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    font-weight: 600;
+}
+
+button:hover {
+    transform: translateY(-2px); /* 懸停時輕微上浮 */
+}
+
+#loginBtn {
+    background-color: #007bff; /* 藍色登入按鈕 */
+}
+
+#loginBtn:hover {
+    background-color: #0056b3;
+}
+
+#registerBtn {
+    background-color: #28a745; /* 綠色註冊按鈕 */
+}
+
+#registerBtn:hover {
+    background-color: #218838;
+}
+
+/* 訊息顯示 */
+#message {
+    text-align: center;
+    margin-top: 20px;
+    padding: 10px;
+    border-radius: 5px;
+    font-weight: bold;
+    color: #dc3545; /* 預設紅色錯誤 */
+    background-color: #f8d7da; /* 淺紅色背景 */
+    border: 1px solid #f5c6cb;
+    display: none; /* 預設隱藏 */
+    animation: slideIn 0.4s ease-out;
+}
+
+#message.success {
+    color: #155724; /* 綠色成功 */
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* 響應式設計 */
+@media (max-width: 600px) {
+    .container {
+        margin: 20px;
+        padding: 25px;
+    }
+}
